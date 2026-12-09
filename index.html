@@ -221,7 +221,7 @@ bad:{bpm:40,rain:.07,ch:[[45,52,57,60],[42,45,48,54],[41,52,57,60],[40,50,56,59]
  f(i,t,o,C,p,m){if(p==0){drone(C[0]-12,t,.016,o,240/40*.95);chd([C[0]-12,...C],t,.08,o,6.5,.05)}if(p==5&&(i>>3)%2==1)chd(C,t,.035,o,3.8,.04,2);if(m){piano(m,t,.09,o,4.2);piano(m+.4,t,.04,o,3.4,1);piano(m-12,t+.03,.045,o,4,1)}}}};
 function sched(){if(!ac||!AU.tr||!AU.tg||AU.file)return;const tr=TR[AU.tr];while(AU.nt<ac.currentTime+.2){const i=AU.i,C=tr.ch[(i>>3)%tr.ch.length],m=tr.mel?tr.mel[i%tr.mel.length]:null;try{tr.f(i,AU.nt,AU.tg,C,i&7,m)}catch(e){}AU.i++;AU.nt+=30/tr.bpm}}
 /* v0.50: track dari file mp3 (folder music/, butuh http/https; kalau gagal load otomatis pakai synth lama). g = gain (disamakan ke ~-20 LUFS), l = titik loop [mulai,akhir] detik, tanpa l = sekali main */
-const FT={title:{f:'title.mp3',g:.35,l:[.48,178.7]},real:{f:'real.mp3',g:.29,l:[.87,999]},dream:{f:'dream.mp3',g:.41,l:[0,158.5]},amelia:{f:'amelia.mp3',g:.36,l:[0,119.8]},good:{f:'good_ending.mp3',g:.35},bad:{f:'bad_ending.mp3',g:.36},recall:{f:'recalled.mp3',g:.34}},FB={};
+const FT={title:{f:'title.mp3',g:.35,l:[.48,178.7]},real:{f:'real.mp3',g:.29,l:[.87,999]},dream:{f:'dream.mp3',g:.41,l:[0,158.5]},amelia:{f:'amelia.mp3',g:.36,l:[0,119.8]},good:{f:'good_ending.mp3',g:.35},bad:{f:'bad_ending.mp3',g:.36},recall:{f:'a_seat_by_the_window.mp3',g:.42}},FB={};
 function ftLoad(n){const ft=FT[n];if(!ft||!ac)return Promise.reject();if(FB[n])return FB[n];const p=fetch('music/'+ft.f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b));FB[n]=p;p.catch(()=>{delete FB[n]});const ks=Object.keys(FB);while(ks.length>2)delete FB[ks.shift()];return p}
 function music(name,fi){fi=fi||AU.fi||1.4;AU.want=name;if(!ac||AU.tr==name)return;const now=ac.currentTime;if(AU.tg){const o=AU.tg;o.gain.cancelScheduledValues(now);o.gain.setValueAtTime(o.gain.value,now);o.gain.linearRampToValueAtTime(0,now+.9);const os=AU.src;setTimeout(()=>{o.disconnect();try{os&&os.stop()}catch(e){}},1800)}
 AU.tr=name;AU.src=null;AU.file=0;if(!name){AU.tg=null;rainVol(0);return}const tg=ac.createGain();tg.gain.setValueAtTime(0,now);tg.gain.linearRampToValueAtTime(1,now+fi);tg.connect(AU.mb);AU.tg=tg;AU.i=0;AU.nt=now+.15;rainVol(TR[name].rain);
@@ -753,7 +753,8 @@ OB.hill3=[{id:'sky',x:1,y:1,w:18,h:5,hb:[T,T,18*T,5.4*T],deco:1},P1('bangku12',9
 EX.amplop11=EX.amp10;VZ2.amplop11=VZ2.amp10;EX.bangku12=[0,0,''];VZ2.bangku12=VZ2.bench;
 let C11={w:0,n:0};
 /* ===== v0.48 RECALL: montage ingatan (piano + violin, struktur 4 fase; orisinal, bukan transkripsi OST) ===== */
-const RBAR=240/58,RSTEP=30/58,RN=['Ingatan','Hari-hari yang indah','Saling menjawab','Pamit'],RW=[.15,.3,.75,.85,.95,1,1,1];
+const RBAR=240/58,RSTEP=30/58,/* v0.51: waktu scene mengikuti mp3 a_seat_by_the_window (66,4 dtk), bukan grid 2 bar: RB = batas 8 scene (detik), PB = batas 5 bagian musik (intro | violin | cello | puncak ~48-54 dtk | pamit ~55 dtk) */
+RB=[0,6.5,13,19.5,26,34,42,55,66.2],PB=[0,13,26,42,55],RN=['Ingatan','Hari-hari yang indah','Saling menjawab','Yang paling jelas','Pamit'],RW=[.15,.3,.75,.85,.95,1,1,1];
 const RCAP=['Selasa. Hujan. Depan minimarket.','\"Masuk favorit.\"','Pagi itu. Mataharinya nggak ke mana-mana.','Tangga sekolah. Dia nggenggam tangan kamu.','Lampu merah. 90 detik. Rumah, balkon, anjing bodoh.','Rabu. Mie, film jelek, pizza nanas.','Satu tangan jelas. Satu buram.',''];
 const RC={on:0,t0:0,ts:0,cb:null,sd:0,warm:.1,sh:0,p:0};
 const rh=(a,b)=>{const s=Math.sin(a*127.1+b*311.7+RC.sd*74.7)*43758.5;return s-Math.floor(s)};
@@ -828,16 +829,16 @@ rtx('22:13',466,52,11,'rgba(233,227,214,.55)','right','monospace');
 if(u>.5){const f=Math.min(1,(u-.5)*4);c.globalAlpha=f;rbox(120,300,240,32,'#0a0a0e','#e9e3d6');rtx('Amelia sedang mengetik'+'.'.repeat(1+Math.floor(t*2)%3),240,321,13,'#e9e3d6','center');c.globalAlpha=1}}
 const RSC=[sc0,sc1,sc2,sc3,sc4,sc5,sc6,sc7];
 function rcLoop(now){if(!RC.on)return;const dt=now-RC.last;RC.last=now;if(!fsOK())RC.t0+=dt;const ts=Math.max(0,(now-RC.t0)/1000);RC.ts=ts;RC.sd=Math.floor(ts*6)%4;RC.p=Math.floor(ts/RSTEP)&7;
-const c=RC.g,bar=ts/RBAR,si=Math.min(7,Math.floor(bar/2)),sl=2*RBAR,lt=ts-si*sl,u=Math.min(1,lt/sl);if(si!=RC.si){RC.si=si;RC.sh=0;RC.s5=0}
+const c=RC.g;let si=0;while(si<7&&ts>=RB[si+1])si++;const sl=RB[si+1]-RB[si],lt=ts-RB[si],u=Math.min(1,lt/sl);if(si!=RC.si){RC.si=si;RC.sh=0;RC.s5=0}
 c.setLineDash([]);c.globalAlpha=1;c.textAlign='left';RSC[si](u);
 const tg=si==7?1-u:RW[si];RC.warm+=(tg-RC.warm)*.05;RC.cv.style.filter=`saturate(${(.2+.75*RC.warm).toFixed(2)}) contrast(1.15) brightness(.92)`;
 const vg=c.createRadialGradient(240,180,110,240,180,300);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,480,360);
-const end=16*RBAR,ed=si==7?Math.min(1,Math.max(0,(ts-end+1.8)/1.8)):0;let bk=lt<.7?1-lt/.7:0;if(si<7&&sl-lt<.7)bk=Math.max(bk,1-(sl-lt)/.7);bk=Math.max(bk,ed);
+const end=RB[8],ed=si==7?Math.min(1,Math.max(0,(ts-end+1.8)/1.8)):0;let bk=lt<.7?1-lt/.7:0;if(si<7&&sl-lt<.7)bk=Math.max(bk,1-(sl-lt)/.7);bk=Math.max(bk,ed);
 c.fillStyle=`rgba(0,0,0,${Math.min(1,bk)})`;c.fillRect(0,0,480,360);
-c.fillStyle='#000';c.fillRect(0,0,480,28);c.fillRect(0,332,480,28);const ph=Math.floor(bar/4),pt=ts-ph*4*RBAR;if(pt<4.2){c.globalAlpha=Math.min(1,pt,(4.2-pt))*(1-ed);rtx(['I','II','III','IV'][ph]+'  ·  '+RN[ph],16,19,11,'#bdb7aa','left');c.globalAlpha=1}
+c.fillStyle='#000';c.fillRect(0,0,480,28);c.fillRect(0,332,480,28);let ph=0;while(ph<4&&ts>=PB[ph+1])ph++;const pt=ts-PB[ph];if(pt<4.2){c.globalAlpha=Math.min(1,pt,(4.2-pt))*(1-ed);rtx(['I','II','III','IV','V'][ph]+'  ·  '+RN[ph],16,19,11,'#bdb7aa','left');c.globalAlpha=1}
 const cap=RCAP[si],n=Math.floor(Math.max(0,lt-.8)*28);if(cap&&n>0&&sl-lt>.5)rtx(cap.slice(0,n),240,351,12.5,'#e9e3d6','center');
 if(ts>end+2.4)return rcEnd();RC.raf=requestAnimationFrame(rcLoop)}
-function recall(cb){const e=$('#rc');RC.cv=$('#rcv');RC.g=RC.cv.getContext('2d');RC.cb=cb;RC.on=1;RC.si=-1;RC.sh=0;RC.s5=0;RC.ts=0;RC.warm=.1;busy=true;MEN=null;$('#viz').hidden=true;e.hidden=false;e.offsetWidth;e.style.opacity=1;audio();music('recall',.2);const go=()=>{if(!RC.on||RC.raf)return;RC.t0=performance.now()+150;RC.last=performance.now();RC.raf=requestAnimationFrame(rcLoop)};RC.raf=0;ftLoad('recall').then(go,go)}
+function recall(cb){const e=$('#rc');RC.cv=$('#rcv');RC.g=RC.cv.getContext('2d');RC.cb=cb;RC.on=1;RC.si=-1;RC.sh=0;RC.s5=0;RC.ts=0;RC.warm=.1;busy=true;MEN=null;$('#viz').hidden=true;e.hidden=false;e.offsetWidth;e.style.opacity=1;audio();music('recall',.2);const go=()=>{if(!RC.on||RC.raf)return;RC.t0=performance.now()+50;RC.last=performance.now();RC.raf=requestAnimationFrame(rcLoop)};RC.raf=0;ftLoad('recall').then(go,go)}
 function rcEnd(){if(!RC.on)return;RC.on=0;cancelAnimationFrame(RC.raf);const e=$('#rc');e.style.opacity=0;music('real',1.4);setTimeout(()=>{e.hidden=true;const f=RC.cb;RC.cb=null;f&&f()},1100)}
 function bridge11(foto){say([['',foto],['','Kamis, 16:48. Kakaknya telepon lagi. Kamu nggak perlu angkat buat tau isinya.'],['','Dia meninggal sore itu. Nggak sempat bangun. Nggak sempat ngomong apa-apa lagi.'],['','Di kalender kamu masih ada tulisan \"besok\".'],['','Tiga hari kemudian. Amplop itu masih di meja kos kamu.']],()=>ch11())}
 function ch11(){busy=true;MEN=null;warp('kos2',()=>{$('#start').hidden=true;$('#end').hidden=true;phase=12;done=true;WT=null;F={};C11={w:S.w,n:S.n};glitch=0;P={x:6*T,y:11*T,f:'u',ph:0,m:0};TRL.length=0;music('real');setTimeout(()=>{if(ac)ftLoad('recall').catch(()=>{})},4000)},
